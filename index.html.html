@@ -1,0 +1,711 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <title>安全题库汇总与搜索</title>
+  <style>
+    :root {
+      --bg: #f3f5f8;
+      --card: #ffffff;
+      --text: #111827;
+      --muted: #6b7280;
+      --border: #e5e7eb;
+      --primary: #1d4ed8;
+      --primary-soft: #eff6ff;
+      --success: #15803d;
+      --success-bg: #dcfce7;
+      --danger: #b91c1c;
+      --danger-bg: #fee2e2;
+      --warn: #b45309;
+      --warn-bg: #fef3c7;
+      --mark-bg: #fde047;
+      --radius: 14px;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.55;
+      padding-bottom: calc(80px + env(safe-area-inset-bottom));
+    }
+
+    .sticky-top {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      background: rgba(255, 255, 255, 0.94);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+      padding: calc(10px + env(safe-area-inset-top)) 14px 10px;
+    }
+
+    .container {
+      max-width: 780px;
+      margin: 0 auto;
+    }
+
+    .header-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+
+    .title {
+      font-size: 17px;
+      font-weight: 700;
+      margin: 0;
+      letter-spacing: -0.01em;
+    }
+
+    .mode-switch {
+      display: inline-flex;
+      background: #e5e7eb;
+      padding: 3px;
+      border-radius: 10px;
+      flex-shrink: 0;
+    }
+
+    .mode-btn {
+      border: 0;
+      background: transparent;
+      color: #4b5563;
+      font-size: 13px;
+      font-weight: 600;
+      padding: 6px 12px;
+      border-radius: 8px;
+      cursor: pointer;
+      min-height: 32px;
+    }
+
+    .mode-btn.active {
+      background: #ffffff;
+      color: var(--primary);
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+    }
+
+    .search-box {
+      position: relative;
+      display: flex;
+      align-items: center;
+      margin-bottom: 10px;
+    }
+
+    .search-icon {
+      position: absolute;
+      left: 12px;
+      width: 18px;
+      height: 18px;
+      color: var(--muted);
+      pointer-events: none;
+    }
+
+    #searchInput {
+      width: 100%;
+      height: 44px;
+      padding: 0 40px 0 38px;
+      font-size: 16px;
+      border: 1.5px solid var(--border);
+      border-radius: 12px;
+      background: #f9fafb;
+      color: var(--text);
+      outline: none;
+      transition: border-color 0.15s, background 0.15s;
+    }
+
+    #searchInput:focus {
+      border-color: var(--primary);
+      background: #ffffff;
+    }
+
+    #clearSearchBtn {
+      position: absolute;
+      right: 6px;
+      width: 34px;
+      height: 34px;
+      border: 0;
+      background: transparent;
+      color: var(--muted);
+      font-size: 18px;
+      border-radius: 50%;
+      cursor: pointer;
+      display: none;
+      align-items: center;
+      justify-content: center;
+    }
+
+    #clearSearchBtn.visible {
+      display: flex;
+    }
+
+    .pills-scroll {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      scrollbar-width: none;
+      -ms-overflow-style: none;
+      padding-bottom: 2px;
+    }
+
+    .pills-scroll::-webkit-scrollbar {
+      display: none;
+    }
+
+    .pill {
+      flex-shrink: 0;
+      border: 1px solid var(--border);
+      background: #ffffff;
+      color: #374151;
+      font-size: 13px;
+      font-weight: 500;
+      padding: 6px 12px;
+      border-radius: 999px;
+      cursor: pointer;
+      min-height: 34px;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .pill.active {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #ffffff;
+    }
+
+    .toolbar {
+      max-width: 780px;
+      margin: 10px auto 0;
+      padding: 0 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    .toolbar-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .chip-toggle {
+      border: 1px solid var(--border);
+      background: #ffffff;
+      color: #374151;
+      font-size: 12px;
+      font-weight: 500;
+      padding: 5px 10px;
+      border-radius: 8px;
+      cursor: pointer;
+      min-height: 32px;
+    }
+
+    .chip-toggle.active {
+      background: var(--warn-bg);
+      border-color: #f59e0b;
+      color: var(--warn);
+    }
+
+    .chip-toggle.danger-active {
+      background: var(--danger-bg);
+      border-color: #ef4444;
+      color: var(--danger);
+    }
+
+    .list {
+      max-width: 780px;
+      margin: 10px auto 0;
+      padding: 0 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .q-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03);
+    }
+
+    .q-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+
+    .q-badges {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .badge {
+      font-size: 12px;
+      font-weight: 600;
+      padding: 2px 8px;
+      border-radius: 6px;
+      background: var(--primary-soft);
+      color: var(--primary);
+    }
+
+    .q-num {
+      font-size: 12px;
+      color: var(--muted);
+      font-weight: 500;
+    }
+
+    .fav-btn {
+      border: 0;
+      background: transparent;
+      font-size: 20px;
+      line-height: 1;
+      padding: 4px 8px;
+      cursor: pointer;
+      color: #d1d5db;
+      min-width: 36px;
+      min-height: 36px;
+    }
+
+    .fav-btn.saved {
+      color: #f59e0b;
+    }
+
+    .q-stem {
+      font-size: 15.5px;
+      font-weight: 600;
+      margin-bottom: 10px;
+      word-break: break-word;
+    }
+
+    .options {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .opt-item {
+      width: 100%;
+      text-align: left;
+      border: 1px solid var(--border);
+      background: #f9fafb;
+      color: var(--text);
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: 14.5px;
+      line-height: 1.45;
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+      cursor: pointer;
+      transition: background 0.12s, border-color 0.12s;
+      font-family: inherit;
+    }
+
+    .opt-item:active {
+      transform: scale(0.995);
+    }
+
+    .opt-key {
+      font-weight: 700;
+      flex-shrink: 0;
+      min-width: 20px;
+    }
+
+    .opt-item.correct {
+      background: var(--success-bg);
+      border-color: #22c55e;
+      color: #14532d;
+      font-weight: 600;
+    }
+
+    .opt-item.wrong {
+      background: var(--danger-bg);
+      border-color: #ef4444;
+      color: #7f1d1d;
+    }
+
+    .q-footer {
+      margin-top: 10px;
+      padding-top: 8px;
+      border-top: 1px dashed var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 13px;
+    }
+
+    .ans-pill {
+      font-weight: 700;
+      color: var(--success);
+      background: var(--success-bg);
+      padding: 2px 10px;
+      border-radius: 6px;
+    }
+
+    .ans-pill.missing {
+      color: var(--warn);
+      background: var(--warn-bg);
+    }
+
+    mark {
+      background: var(--mark-bg);
+      color: #111827;
+      padding: 0 2px;
+      border-radius: 3px;
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 48px 20px;
+      color: var(--muted);
+      background: var(--card);
+      border-radius: var(--radius);
+      border: 1px solid var(--border);
+    }
+
+    #topBtn {
+      position: fixed;
+      right: 16px;
+      bottom: calc(20px + env(safe-area-inset-bottom));
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      border: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.95);
+      color: var(--text);
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
+      font-size: 18px;
+      cursor: pointer;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 40;
+    }
+
+    #topBtn.visible {
+      display: flex;
+    }
+  </style>
+</head>
+<body>
+  <div class="sticky-top">
+    <div class="container">
+      <div class="header-row">
+        <h1 class="title">安全题库搜索</h1>
+        <div class="mode-switch" role="tablist" aria-label="学习模式">
+          <button type="button" class="mode-btn active" id="modeStudyBtn">背题/搜题</button>
+          <button type="button" class="mode-btn" id="modeQuizBtn">刷题自测</button>
+        </div>
+      </div>
+
+      <div class="search-box">
+        <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="11" cy="11" r="8"></circle>
+          <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+        </svg>
+        <input id="searchInput" type="search" placeholder="输入关键词搜索题干或选项（空格分隔多词）" autocomplete="off" />
+        <button id="clearSearchBtn" type="button" aria-label="清空搜索">×</button>
+      </div>
+
+      <div class="pills-scroll" id="categoryPills"></div>
+    </div>
+  </div>
+
+  <div class="toolbar">
+    <span id="resultStats">共 0 题</span>
+    <div class="toolbar-actions">
+      <button type="button" class="chip-toggle" id="favFilterBtn">只看收藏 (0)</button>
+      <button type="button" class="chip-toggle" id="wrongFilterBtn" style="display:none;">只看错题 (0)</button>
+      <button type="button" class="chip-toggle" id="resetQuizBtn" style="display:none;">清空作答</button>
+    </div>
+  </div>
+
+  <main class="list" id="questionList"></main>
+
+  <button id="topBtn" type="button" aria-label="回到顶部">↑</button>
+
+  <script>
+    const QUESTIONS = [{"id": "公共题库-1", "category": "公共题库", "source": "厂级试题-公共题库.xlsx", "num": 1, "stem": "创伤救护四项基本技术：止血、包扎、固定、（  ）。", "options": {"A": "搬运", "B": "输液", "C": "缝合", "D": "消毒"}, "answer": "A"}, {"id": "公共题库-2", "category": "公共题库", "source": "厂级试题-公共题库.xlsx", "num": 2, "stem": "创伤救护最核心的原则是（  ）。", "options": {"A": "先包扎、后止血", "B": "先救命、后治伤", "C": "先搬运、后处理", "D": "先固定、后止血"}, "answer": "B"}, {"id": "公共题库-3", "category": "公共题库", "source": "厂级试题-公共题库.xlsx", "num": 3, "stem": "止血带主要用于（  ）较大的动脉出血。", "options": {"A": "头部", "B": "躯干", "C": "四肢", "D": "颈部"}, "answer": "C"}, {"id": "公共题库-4", "category": "公共题库", "source": "厂级试题-公共题库.xlsx", "num": 4, "stem": "止血带应绑扎在伤口（  ）的肢体上。", "options": {"A": "远心端", "B": "正中", "C": "任意端", "D": "近心端"}, "answer": "D"}, {"id": "公共题库-5", "category": "公共题库", "source": "厂级试题-公共题库.xlsx", "num": 5, "stem": "上止血带后一定要记好绑扎的（  ），尽快送医。", "options": {"A": "时间", "B": "部位", "C": "力度", "D": "人员"}, "answer": "A"}, {"id": "公共题库-6", "category": "公共题库", "source": "厂级试题-公共题库.xlsx", "num": 6, "stem": "直接压迫止血是用干净敷料直接压在（  ）。", "options": {"A": "近心端动脉", "B": "伤口出血部位", "C": "远心端", "D": "包扎处"}, "answer": "B"}, {"id": "公共题库-7", "category": "公共题库", "source": "厂级试题-公共题库.xlsx", "num": 7, "stem": "伤口内有刺入的异物时，（  ），应在异物周围加压包扎。", "options": {"A": "应先拔出", "B": "不能拔出来", "C": "剪断异物", "D": "按压异物"}, "answer": "B"}, {"id": "公共题库-8", "category": "公共题库", "source": "厂级试题-公共题库.xlsx", "num": 8, "stem": "怀疑脊柱、颈椎损伤的伤员，必须使用（  ）这类硬质担架。", "options": {"A": "帆布担架", "B": "铲式担架", "C": "脊柱固定板", "D": "简易绳索"}, "answer": "C"}, {"id": "公共题库-9", "category": "公共题库", "source": "厂级试题-公共题库.xlsx", "num": 9, "stem": "徒手搬运适用于路程较近、病情较轻、（  ）的伤员。", "options": {"A": "脊柱骨折", "B": "骨盆骨折", "C": "重伤昏迷", "D": "没有骨折"}, "answer": "D"}, {"id": "公共题库-10", "category": "公共题库", "source": "厂级试题-公共题库.xlsx", "num": 10, "stem": "心肺复苏抢救链第一环，是现场人员尽早识别心脏骤停并（  ）。", "options": {"A": "呼救", "B": "搬运", "C": "输液", "D": "保暖"}, "answer": "A"}, {"id": "公共题库-11", "category": "公共题库", "source": "厂级试题-公共题库.xlsx", "num": 11, "stem": "《民法总则》第184条规定，自愿实施紧急救助造成受助人损害的，救助人（  ）民事责任。", "options": {"A": "承担全部", "B": "不承担", "C": "承担部分", "D": "视情况承担"}, "answer": "B"}, {"id": "公共题库-12", "category": "公共题库", "source": "厂级试题-公共题库.xlsx", "num": 12, "stem": "现场判断心脏骤停的核心两条：有没有反应，有没有（  ）。", "options": {"A": "脉搏", "B": "体温", "C": "血压", "D": "正常呼吸"}, "answer": "D"}, {"id": "公共题库-13", "category": "公共题库", "source": "厂级试题-公共题库.xlsx", "num": 13, "stem": "胸外按压部位在两乳头连线中点，即（  ）。", "options": {"A": "胸骨下半段", "B": "肋骨左侧", "C": "剑突处", "D": "胸骨上段"}, "answer": "A"}, {"id": "公共题库-14", "category": "公共题库", "source": "厂级试题-公共题库.xlsx", "num": 14, "stem": "胸外按压与人工通气的比例为（  ）。", "options": {"A": "15:2", "B": "30:2", "C": "20:2", "D": "30:1"}, "answer": "B"}, {"id": "公共题库-15", "category": "公共题库", "source": "厂级试题-公共题库.xlsx", "num": 15, "stem": "胸外按压频率为每分钟（  ）次。", "options": {"A": "60-80", "B": "80-100", "C": "120-140", "D": "100-120"}, "answer": "D"}, {"id": "公共题库-16", "category": "公共题库", "source": "厂级试题-公共题库.xlsx", "num": 16, "stem": "胸外按压幅度为胸骨下陷（  ）。", "options": {"A": "3-4厘米", "B": "5-6厘米", "C": "2-3厘米", "D": "7-8厘米"}, "answer": "B"}, {"id": "公共题库-17", "category": "公共题库", "source": "厂级试题-公共题库.xlsx", "num": 17, "stem": "一个心肺复苏周期在2分钟内完成（  ）个30:2。", "options": {"A": "3", "B": "4", "C": "5", "D": "6"}, "answer": "C"}, {"id": "公共题库-18", "category": "公共题库", "source": "厂级试题-公共题库.xlsx", "num": 18, "stem": "双人施救时，两名及以上急救者在场，每（  ）分钟应更换一次按压者。", "options": {"A": "1", "B": "3", "C": "2", "D": "5"}, "answer": "C"}, {"id": "公共题库-19", "category": "公共题库", "source": "厂级试题-公共题库.xlsx", "num": 19, "stem": "AED电极片贴于患者右锁骨下方以及（  ）处。", "options": {"A": "左心尖", "B": "右心尖", "C": "胸骨上段", "D": "左肩"}, "answer": "A"}, {"id": "公共题库-20", "category": "公共题库", "source": "厂级试题-公共题库.xlsx", "num": 20, "stem": "现场有除颤仪时应优先使用（  ）；没有则持续做心肺复苏。", "options": {"A": "担架", "B": "AED除颤仪", "C": "止血带", "D": "颈托"}, "answer": "B"}, {"id": "公共题库-21", "category": "公共题库", "source": "厂级试题-公共题库.xlsx", "num": 21, "stem": "中国石化HSE管理体系按照（  ）大核心要素构建闭环管理。", "options": {"A": "五", "B": "六", "C": "七", "D": "四"}, "answer": "B"}, {"id": "公共题库-22", "category": "公共题库", "source": "厂级试题-公共题库.xlsx", "num": 22, "stem": "所有进入现场人员对本岗位作业安全负责，做到（  ）。", "options": {"A": "三不伤害", "B": "五不伤害", "C": "四不伤害", "D": "六不伤害"}, "answer": "C"}, {"id": "公共题库-23", "category": "公共题库", "source": "厂级试题-公共题库.xlsx", "num": 23, "stem": "入场必须完成（  ）安全教育，考试合格后方可作业。", "options": {"A": "一级", "B": "二级", "C": "四级", "D": "三级"}, "answer": "D"}, {"id": "公共题库-24", "category": "公共题库", "source": "厂级试题-公共题库.xlsx", "num": 24, "stem": "所有特殊作业必须办理对应的作业票，（  ）。", "options": {"A": "可先作业后补票", "B": "无票严禁作业", "C": "口头批准即可", "D": "班长同意即可"}, "answer": "B"}, {"id": "公共题库-25", "category": "公共题库", "source": "厂级试题-公共题库.xlsx", "num": 25, "stem": "发现现场安全隐患应（  ）。", "options": {"A": "自行处理", "B": "下班后再报", "C": "立即报告监护人员，不得隐瞒", "D": "拍照留存即可"}, "answer": "C"}, {"id": "公共题库-26", "category": "公共题库", "source": "厂级试题-公共题库.xlsx", "num": 26, "stem": "发生异常立即上报，严禁（  ）事故。", "options": {"A": "迟报、瞒报", "B": "迟报", "C": "瞒报", "D": "谎报、漏报"}, "answer": "A"}, {"id": "公共题库-27", "category": "公共题库", "source": "厂级试题-公共题库.xlsx", "num": 27, "stem": "用火作业保命条款：未办票、未检测可燃气体严禁（  ）。", "options": {"A": "登高", "B": "动火", "C": "进入受限空间", "D": "吊装"}, "answer": "B"}, {"id": "公共题库-28", "category": "公共题库", "source": "厂级试题-公共题库.xlsx", "num": 28, "stem": "高处作业保命条款：未系安全带、未搭设合格作业平台严禁（  ）。", "options": {"A": "接线", "B": "清扫", "C": "登高", "D": "检修"}, "answer": "C"}, {"id": "公共题库-29", "category": "公共题库", "source": "厂级试题-公共题库.xlsx", "num": 29, "stem": "受限空间保命条款：未通风、未检测氧含量/有毒气体严禁（  ）。", "options": {"A": "吊装", "B": "进入", "C": "动火", "D": "清扫"}, "answer": "B"}, {"id": "公共题库-30", "category": "公共题库", "source": "厂级试题-公共题库.xlsx", "num": 30, "stem": "涉硫化氢作业保命条款：未佩戴防护器材严禁进入（  ）区域。", "options": {"A": "动火", "B": "噪声", "C": "高处", "D": "硫化氢"}, "answer": "D"}, {"id": "公共题库-31", "category": "公共题库", "source": "厂级试题-公共题库.xlsx", "num": 31, "stem": "吊装作业保命条款：吊物下方（  ）站人，严禁超载吊装。", "options": {"A": "严禁", "B": "可以短时", "C": "经同意可", "D": "监护下可"}, "answer": "A"}, {"id": "公共题库-32", "category": "公共题库", "source": "厂级试题-公共题库.xlsx", "num": 32, "stem": "设备、管线打开前必须进行（  ）。", "options": {"A": "通风", "B": "检测", "C": "清扫", "D": "能量隔离"}, "answer": "D"}, {"id": "公共题库-33", "category": "公共题库", "source": "厂级试题-公共题库.xlsx", "num": 33, "stem": "电气作业保命条款：未断电、未验电、未挂牌严禁（  ）。", "options": {"A": "吊装", "B": "接线", "C": "登高", "D": "清扫"}, "answer": "B"}, {"id": "公共题库-34", "category": "公共题库", "source": "厂级试题-公共题库.xlsx", "num": 34, "stem": "应急施救保命条款：未做好自身防护严禁（  ）施救中毒/窒息人员。", "options": {"A": "佩戴器材", "B": "多人", "C": "盲目", "D": "徒手"}, "answer": "C"}, {"id": "公共题库-35", "category": "公共题库", "source": "厂级试题-公共题库.xlsx", "num": 35, "stem": "中国石化生态环境保护禁令共有（  ）条。", "options": {"A": "3", "B": "6", "C": "4", "D": "5"}, "answer": "D"}, {"id": "公共题库-36", "category": "公共题库", "source": "厂级试题-公共题库.xlsx", "num": 36, "stem": "JSA作业前必须成立JSA小组，由分析组长、安全、设备、工艺、工程、电仪和（  ）等人员共同参与。", "options": {"A": "工会", "B": "施工单位", "C": "家属", "D": "环保部门"}, "answer": "B"}, {"id": "公共题库-37", "category": "公共题库", "source": "厂级试题-公共题库.xlsx", "num": 37, "stem": "监护人确需离开作业现场时，应（  ），暂停作业。", "options": {"A": "收回作业许可证", "B": "口头交代", "C": "换人即可", "D": "继续作业"}, "answer": "A"}, {"id": "公共题库-38", "category": "公共题库", "source": "厂级试题-公共题库.xlsx", "num": 38, "stem": "特种作业、特种设备操作证必须按期复审，逾期未复审（  ）。", "options": {"A": "可继续使用", "B": "宽限一月", "C": "视同无证", "D": "补办即可"}, "answer": "C"}, {"id": "公共题库-39", "category": "公共题库", "source": "厂级试题-公共题库.xlsx", "num": 39, "stem": "考试合格制卡后，门禁权限在制卡后（  ）内开通。", "options": {"A": "1小时", "B": "半小时", "C": "2小时", "D": "当日"}, "answer": "B"}, {"id": "公共题库-40", "category": "公共题库", "source": "厂级试题-公共题库.xlsx", "num": 40, "stem": "临时/短期作业人员考试合格后仅对（  ）有效，离场后资格自动失效。", "options": {"A": "本次作业", "B": "一周", "C": "一月", "D": "一年"}, "answer": "A"}, {"id": "公用工程部-1", "category": "公用工程部", "source": "厂级试题-公用工程部.xlsx", "num": 1, "stem": "下列不属于公用工程部现场安全生产四大特点的是（  ）。", "options": {"A": "介质复杂", "B": "高风险作业集中", "C": "人员流动性小", "D": "承包商风险突出"}, "answer": "C"}, {"id": "公用工程部-2", "category": "公用工程部", "source": "厂级试题-公用工程部.xlsx", "num": 2, "stem": "硫化氢（H2S）主要损害人体的（  ）。", "options": {"A": "造血系统", "B": "消化系统", "C": "骨骼系统", "D": "中枢神经和呼吸系统"}, "answer": "D"}, {"id": "公用工程部-3", "category": "公用工程部", "source": "厂级试题-公用工程部.xlsx", "num": 3, "stem": "苯及苯系物主要损害人体的（  ）。", "options": {"A": "神经和造血系统", "B": "呼吸系统", "C": "听力系统", "D": "皮肤和毛发"}, "answer": "A"}, {"id": "公用工程部-4", "category": "公用工程部", "source": "厂级试题-公用工程部.xlsx", "num": 4, "stem": "氨（NH3）主要损害人体的（  ），可伴有眼和皮肤灼伤。", "options": {"A": "造血系统", "B": "呼吸系统", "C": "神经系统", "D": "视力系统"}, "answer": "B"}, {"id": "公用工程部-5", "category": "公用工程部", "source": "厂级试题-公用工程部.xlsx", "num": 5, "stem": "进入生产爆炸危险区域，严禁携带", "options": {"A": "安全帽", "B": "非防爆手机", "C": "护目镜", "D": "劳保手套"}, "answer": "B"}, {"id": "公用工程部-6", "category": "公用工程部", "source": "厂级试题-公用工程部.xlsx", "num": 6, "stem": "高处作业必须系挂（  ）安全带，优先高挂低用。", "options": {"A": "腰带式", "B": "单钩式", "C": "双钩五点式", "D": "普通全身式"}, "answer": "C"}, {"id": "公用工程部-7", "category": "公用工程部", "source": "厂级试题-公用工程部.xlsx", "num": 7, "stem": "现场红色安全警示标识属于（  ）。", "options": {"A": "噪声提示", "B": "存在有毒有害物质", "C": "存在高毒、极度危险物质", "D": "低毒物质提示"}, "answer": "C"}, {"id": "公用工程部-8", "category": "公用工程部", "source": "厂级试题-公用工程部.xlsx", "num": 8, "stem": "现场黄色安全警示标识属于（  ）。", "options": {"A": "禁止类", "B": "指令类", "C": "提示类", "D": "警告类"}, "answer": "D"}, {"id": "公用工程部-9", "category": "公用工程部", "source": "厂级试题-公用工程部.xlsx", "num": 9, "stem": "现场蓝色指令类标识代表（  ）。", "options": {"A": "严禁进入、禁止操作", "B": "必须佩戴相应防护用品", "C": "存在风险注意防范", "D": "安全出口位置"}, "answer": "B"}, {"id": "公用工程部-10", "category": "公用工程部", "source": "厂级试题-公用工程部.xlsx", "num": 10, "stem": "空气气瓶正常备用压力为（  ），低于24MPa应停止使用后充气。", "options": {"A": "24-30MPa", "B": "10-15MPa", "C": "16-20MPa", "D": "35-40MPa"}, "answer": "A"}, {"id": "公用工程部-11", "category": "公用工程部", "source": "厂级试题-公用工程部.xlsx", "num": 11, "stem": "作业许可证必须在（  ）由审批人在现场签字生效。", "options": {"A": "作业中", "B": "作业结束后", "C": "作业前", "D": "补票时"}, "answer": "C"}, {"id": "公用工程部-12", "category": "公用工程部", "source": "厂级试题-公用工程部.xlsx", "num": 12, "stem": "现场消防报警电话是（   ）。", "options": {"A": "63802120", "B": "63802119", "C": "110", "D": "120"}, "answer": "B"}, {"id": "公用工程部-13", "category": "公用工程部", "source": "厂级试题-公用工程部.xlsx", "num": 13, "stem": "厂区内主干道机动车行驶速度不得超过（  ）。", "options": {"A": "30km/h", "B": "15km/h", "C": "20km/h", "D": "40km/h"}, "answer": "A"}, {"id": "公用工程部-14", "category": "公用工程部", "source": "厂级试题-公用工程部.xlsx", "num": 14, "stem": "发生电气火灾时，下列做法正确的是（  ）。", "options": {"A": "用水扑救", "B": "用泡沫灭火器", "C": "使用干粉或二氧化碳灭火器", "D": "直接掀盖灭火"}, "answer": "C"}, {"id": "公用工程部-15", "category": "公用工程部", "source": "厂级试题-公用工程部.xlsx", "num": 15, "stem": "使用灭火器扑救初期火灾时，应站在（  ）喷射。", "options": {"A": "下风向紧贴火焰", "B": "上风向，距火焰2-3米", "C": "侧风向越近越好", "D": "上风向距火焰10米以上"}, "answer": "B"}, {"id": "公用工程部-16", "category": "公用工程部", "source": "厂级试题-公用工程部.xlsx", "num": 16, "stem": "动火期间，距动火点（  ）内严禁排放各类可燃气体。", "options": {"A": "15米", "B": "50米", "C": "10米", "D": "30米"}, "answer": "D"}, {"id": "公用工程部-17", "category": "公用工程部", "source": "厂级试题-公用工程部.xlsx", "num": 17, "stem": "进入受限空间作业应严格遵守的原则是（  ）。", "options": {"A": "先通风、再检测、后作业", "B": "先检测、再通风、后作业", "C": "先作业、再检测", "D": "边通风边作业即可"}, "answer": "A"}, {"id": "公用工程部-18", "category": "公用工程部", "source": "厂级试题-公用工程部.xlsx", "num": 18, "stem": "（  ）及以上的作业必须办理高处作业票。", "options": {"A": "1米", "B": "3米", "C": "2米", "D": "5米"}, "answer": "C"}, {"id": "公用工程部-19", "category": "公用工程部", "source": "厂级试题-公用工程部.xlsx", "num": 19, "stem": "关于吊装作业，下列说法正确的是（  ）。", "options": {"A": "吊物下方可短时站人", "B": "吊物下方严禁站人，严禁超载、斜拉歪吊", "C": "可斜拉歪吊提高效率", "D": "专人指挥时吊物下方可以站人"}, "answer": "B"}, {"id": "公用工程部-20", "category": "公用工程部", "source": "厂级试题-公用工程部.xlsx", "num": 20, "stem": "动火作业完工后，监火人应留守观察（  ），确认无复燃风险方可离开。", "options": {"A": "10分钟", "B": "20分钟", "C": "30分钟", "D": "1小时"}, "answer": "C"}, {"id": "合成材料一部-1", "category": "合成材料一部", "source": "厂级试题-合成材料一部.xlsx", "num": 1, "stem": "进入装置区，下列劳保用品哪一项不是强制要求（）", "options": {"A": "全套阻燃防静电工作服", "B": "护目镜", "C": "运动鞋", "D": "安全帽"}, "answer": "C"}, {"id": "合成材料一部-2", "category": "合成材料一部", "source": "厂级试题-合成材料一部.xlsx", "num": 2, "stem": "高处作业必须系挂（）安全带，使用方法高挂低用。", "options": {"A": "单钩两点式", "B": "双钩五点式", "C": "普通腰带式", "D": "无挂钩简易安全带"}, "answer": "B"}, {"id": "合成材料一部-3", "category": "合成材料一部", "source": "厂级试题-合成材料一部.xlsx", "num": 3, "stem": "进入生产装置区域，严禁携带（）", "options": {"A": "防爆手电筒", "B": "非防爆手机及火种", "C": "定位卡", "D": "护目镜"}, "answer": "B"}, {"id": "合成材料一部-4", "category": "合成材料一部", "source": "厂级试题-合成材料一部.xlsx", "num": 4, "stem": "厂区公共道路机动车行驶不得超过（）", "options": {"A": "15km/h", "B": "20km/h", "C": "30km/h", "D": "40km/h"}, "answer": "C"}, {"id": "合成材料一部-5", "category": "合成材料一部", "source": "厂级试题-合成材料一部.xlsx", "num": 5, "stem": "作业许可证签字要求，说法错误的是（）", "options": {"A": "严禁代签", "B": "条件改变需要重新办理作业票", "C": "审批人在作业前现场签字生效", "D": "可以电话代签许可"}, "answer": "D"}, {"id": "合成材料一部-6", "category": "合成材料一部", "source": "厂级试题-合成材料一部.xlsx", "num": 6, "stem": "特级、一级动火作业最长作业时限不超过（）", "options": {"A": "8小时", "B": "24小时", "C": "48小时", "D": "72小时"}, "answer": "A"}, {"id": "合成材料一部-7", "category": "合成材料一部", "source": "厂级试题-合成材料一部.xlsx", "num": 7, "stem": "二级动火作业最长作业时限不超过（）", "options": {"A": "8小时", "B": "24小时", "C": "48小时", "D": "72小时"}, "answer": "C"}, {"id": "合成材料一部-8", "category": "合成材料一部", "source": "厂级试题-合成材料一部.xlsx", "num": 8, "stem": "受限空间作业必须遵守的原则是（）", "options": {"A": "先作业，后通风再检测", "B": "先通风、再检测、后作业", "C": "先检测、后作业，不用通风", "D": "直接作业，边做边检测"}, "answer": "B"}, {"id": "合成材料一部-9", "category": "合成材料一部", "source": "厂级试题-合成材料一部.xlsx", "num": 9, "stem": "凡高度（）及以上作业必须办理高处作业票", "options": {"A": "5米", "B": "3米", "C": "1米", "D": "2米"}, "answer": "D"}, {"id": "合成材料一部-10", "category": "合成材料一部", "source": "厂级试题-合成材料一部.xlsx", "num": 10, "stem": "高处动火作业，动火点（）米内严禁排放可燃液体", "options": {"A": "15", "B": "20", "C": "30", "D": "10"}, "answer": "A"}, {"id": "合成材料一部-11", "category": "合成材料一部", "source": "厂级试题-合成材料一部.xlsx", "num": 11, "stem": "受限空间作业过程中，应连续检测气体浓度，每（）记录一次数据", "options": {"A": "1小时", "B": "2小时", "C": "3小时", "D": "4小时"}, "answer": "B"}, {"id": "合成材料一部-12", "category": "合成材料一部", "source": "厂级试题-合成材料一部.xlsx", "num": 12, "stem": "在生产、使用、储存氧气的设备上动火，设备内氧含量不应超过（）", "options": {"A": "0.21", "B": "0.225", "C": "0.235", "D": "0.25"}, "answer": "C"}, {"id": "合成材料一部-13", "category": "合成材料一部", "source": "厂级试题-合成材料一部.xlsx", "num": 13, "stem": "使用灭火器灭火人员应当站在（）位置喷射", "options": {"A": "下风向", "B": "上风向", "C": "任意风向", "D": "火焰正前方"}, "answer": "B"}, {"id": "合成材料一部-14", "category": "合成材料一部", "source": "厂级试题-合成材料一部.xlsx", "num": 14, "stem": "三乙基铝属于（），接触空气会立即自燃。", "options": {"A": "不燃物品", "B": "普通化工原料", "C": "不易燃物品", "D": "一级自燃物品"}, "answer": "D"}, {"id": "合成材料一部-15", "category": "合成材料一部", "source": "厂级试题-合成材料一部.xlsx", "num": 15, "stem": "作业监护人确需离开作业现场时，应当（）", "options": {"A": "找作业人员代为监护", "B": "口头交代作业人员继续干活", "C": "短暂离开不用处理票证", "D": "收回作业许可证，暂停作业"}, "answer": "D"}, {"id": "合成材料一部-16", "category": "合成材料一部", "source": "厂级试题-合成材料一部.xlsx", "num": 16, "stem": "承包商涉及职业病危害岗位作业人员，需要提供（）", "options": {"A": "职业健康体检合格证明无对应职业禁忌证", "B": "身份证复印件即可", "C": "只需要工伤保险单据", "D": "无需体检证明"}, "answer": "A"}, {"id": "合成材料一部-17", "category": "合成材料一部", "source": "厂级试题-合成材料一部.xlsx", "num": 17, "stem": "事故事件管理制度要求，发生异常情况应当立即上报，严禁（）", "options": {"A": "迟报、瞒报事故", "B": "初步处置", "C": "现场记录", "D": "保护现场"}, "answer": "A"}, {"id": "合成材料一部-18", "category": "合成材料一部", "source": "厂级试题-合成材料一部.xlsx", "num": 18, "stem": "高处作业职业禁忌证不包含（）", "options": {"A": "未控制 2 级及以上高血压", "B": "恐高症、癫痫", "C": "四肢关节运动功能障碍", "D": "轻度近视"}, "answer": "D"}, {"id": "合成材料一部-19", "category": "合成材料一部", "source": "厂级试题-合成材料一部.xlsx", "num": 19, "stem": "一级吊装作业许可证由二级单位（）审批", "options": {"A": "基层单位领导", "B": "基层单位主要领导", "C": "主管安全领导", "D": "设备工程分管领导"}, "answer": "D"}, {"id": "合成材料一部-20", "category": "合成材料一部", "source": "厂级试题-合成材料一部.xlsx", "num": 20, "stem": "现场施工作业过程中，用电设备应严格执行（）的规定", "options": {"A": "一机一闸一保护", "B": "二机一闸已保护", "C": "三级一闸一保护", "D": "一级二闸一保护"}, "answer": "A"}, {"id": "新材料烯烃部-1", "category": "新材料烯烃部", "source": "厂级试题-新材料烯烃部.xlsx", "num": 1, "stem": "新材料公司烯烃部不包括下列哪个作业区（　）。", "options": {"A": "乙烯装置区", "B": "国四套装置区", "C": "丙烯腈装置区", "D": "芳烃联合装置区"}, "answer": "D"}, {"id": "新材料烯烃部-2", "category": "新材料烯烃部", "source": "厂级试题-新材料烯烃部.xlsx", "num": 2, "stem": "受限空间、地下窨井通风不良，最容易造成的事故是（　）。", "options": {"A": "缺氧窒息", "B": "机械伤害", "C": "物体打击", "D": "触电"}, "answer": "A"}, {"id": "新材料烯烃部-3", "category": "新材料烯烃部", "source": "厂级试题-新材料烯烃部.xlsx", "num": 3, "stem": "厂区内主干道机动车行驶速度不得超过（　）。", "options": {"A": "40km/h", "B": "30km/h", "C": "10km/h", "D": "5km/h"}, "answer": "B"}, {"id": "新材料烯烃部-4", "category": "新材料烯烃部", "source": "厂级试题-新材料烯烃部.xlsx", "num": 4, "stem": "现场安全警示标识中，红色标识代表（　）。", "options": {"A": "警告类，注意触电、坠落风险", "B": "禁止类、消防类，严禁进入、禁止操作", "C": "指令类，必须佩戴防护用品", "D": "提示类，安全出口位置"}, "answer": "B"}, {"id": "新材料烯烃部-5", "category": "新材料烯烃部", "source": "厂级试题-新材料烯烃部.xlsx", "num": 5, "stem": "现场安全警示标识中，黄色标识代表（　）。", "options": {"A": "警告类，存在触电、坠落、中毒等风险，注意防范", "B": "禁止类，严禁操作", "C": "指令类，必须佩戴安全帽", "D": "提示类，急救箱位置"}, "answer": "A"}, {"id": "新材料烯烃部-6", "category": "新材料烯烃部", "source": "厂级试题-新材料烯烃部.xlsx", "num": 6, "stem": "现场安全警示标识中，绿色标识代表（　）。", "options": {"A": "安全出口、应急集合点、急救箱位置", "B": "严禁进入、禁止操作", "C": "触电、坠落、中毒等风险提示", "D": "必须佩戴安全帽、防护口罩"}, "answer": "A"}, {"id": "新材料烯烃部-7", "category": "新材料烯烃部", "source": "厂级试题-新材料烯烃部.xlsx", "num": 7, "stem": "发现人员落水后，正确的施救方法是（　）。", "options": {"A": "立即呼叫救援，抛掷救生圈、长杆施救，不盲目下水", "B": "立即跳入水中施救", "C": "等待其自行上岸", "D": "只需报告，无需采取行动"}, "answer": "A"}, {"id": "新材料烯烃部-8", "category": "新材料烯烃部", "source": "厂级试题-新材料烯烃部.xlsx", "num": 8, "stem": "空气呼吸器正常备用压力范围是（　）。", "options": {"A": "18-24MPa", "B": "30-40MPa", "C": "24-30MPa", "D": "10-15MPa"}, "answer": "C"}, {"id": "新材料烯烃部-9", "category": "新材料烯烃部", "source": "厂级试题-新材料烯烃部.xlsx", "num": 9, "stem": "灭火器使用方法的四字口诀是（　）。", "options": {"A": "提、拔、握、压", "B": "提、拉、握、压", "C": "拔、握、压、扫", "D": "提、拔、扫、压"}, "answer": "A"}, {"id": "新材料烯烃部-10", "category": "新材料烯烃部", "source": "厂级试题-新材料烯烃部.xlsx", "num": 10, "stem": "现场消防报警电话是（　）。", "options": {"A": "63802119", "B": "63802120", "C": "63802129", "D": "63802130"}, "answer": "A"}, {"id": "新材料烯烃部-11", "category": "新材料烯烃部", "source": "厂级试题-新材料烯烃部.xlsx", "num": 11, "stem": "现场医疗急救电话是（　）。", "options": {"A": "63802920", "B": "63802119", "C": "63802129", "D": "63802120"}, "answer": "D"}, {"id": "新材料烯烃部-12", "category": "新材料烯烃部", "source": "厂级试题-新材料烯烃部.xlsx", "num": 12, "stem": "扑救电气火灾时，正确的做法是（　）。", "options": {"A": "严禁用水扑救，必须使用干粉或二氧化碳灭火器", "B": "优先用水扑救", "C": "使用泡沫灭火器扑救", "D": "直接用沙土覆盖即可"}, "answer": "A"}, {"id": "新材料烯烃部-13", "category": "新材料烯烃部", "source": "厂级试题-新材料烯烃部.xlsx", "num": 13, "stem": "进入装置区作业，严禁穿戴的是（　）。", "options": {"A": "阻燃防静电工作服", "B": "普通化纤工作服", "C": "护目镜", "D": "安全鞋（防砸防刺穿）"}, "answer": "B"}, {"id": "新材料烯烃部-14", "category": "新材料烯烃部", "source": "厂级试题-新材料烯烃部.xlsx", "num": 14, "stem": "进入现场的所有人员必须佩戴并掌握其报警功能的是（　）。", "options": {"A": "移动电话", "B": "普通门禁卡", "C": "蓝牙手环", "D": "5G人员定位卡"}, "answer": "D"}, {"id": "新材料烯烃部-15", "category": "新材料烯烃部", "source": "厂级试题-新材料烯烃部.xlsx", "num": 15, "stem": "作业许可证的会签与审批应在（　）。", "options": {"A": "办公室完成", "B": "控制室完成", "C": "作业现场进行", "D": "施工单位驻地"}, "answer": "C"}, {"id": "新材料烯烃部-16", "category": "新材料烯烃部", "source": "厂级试题-新材料烯烃部.xlsx", "num": 16, "stem": "根据作业票基本管理要求，关于签字的正确说法是（　）。", "options": {"A": "所有签字人员须现场核对签字，严禁代签", "B": "作业人员可委托监护人代签", "C": "施工单位负责人可在办公室补签", "D": "开票人签字后作业人员无需签字"}, "answer": "A"}, {"id": "新材料烯烃部-17", "category": "新材料烯烃部", "source": "厂级试题-新材料烯烃部.xlsx", "num": 17, "stem": "作业完毕后办理作业票关闭手续的正确做法是（　）。", "options": {"A": "只要作业时间未超期就自动关闭", "B": "作业人员完工后自行离开即可", "C": "基层单位组织检查，确认无遗留隐患并清除所贴挂标识后关闭", "D": "监护人签字后即可关闭"}, "answer": "C"}, {"id": "新材料烯烃部-18", "category": "新材料烯烃部", "source": "厂级试题-新材料烯烃部.xlsx", "num": 18, "stem": "夏季高温作业补充水分的正确做法是（　）。", "options": {"A": "大量猛喝冰水快速降温", "B": "少量多次饮用常温水或淡盐水，不喝冰水猛灌", "C": "尽量不喝水", "D": "只喝含糖饮料"}, "answer": "B"}, {"id": "新材料烯烃部-19", "category": "新材料烯烃部", "source": "厂级试题-新材料烯烃部.xlsx", "num": 19, "stem": "吊装作业中，下列行为正确的是（　）。", "options": {"A": "可以超载吊装", "B": "可以斜拉歪吊", "C": "多人同时指挥", "D": "专人统一指挥，吊物下方严禁站人"}, "answer": "D"}, {"id": "新材料烯烃部-20", "category": "新材料烯烃部", "source": "厂级试题-新材料烯烃部.xlsx", "num": 20, "stem": "室外高处作业遇五级及以上大风时，应（　）。", "options": {"A": "系好安全带继续作业", "B": "加强监护继续作业", "C": "严禁室外高处作业", "D": "仅停止吊装作业"}, "answer": ""}, {"id": "通用试题-1", "category": "通用试题", "source": "通用试题-2026.09-单选题.pdf", "num": 1, "stem": "高温场所为防止中暑，应多饮（  ）饮料。", "options": {"A": "矿泉水", "B": "白开水", "C": "汽水", "D": "淡盐水"}, "answer": "D"}, {"id": "通用试题-2", "category": "通用试题", "source": "通用试题-2026.09-单选题.pdf", "num": 2, "stem": "一张用火作业许可证只限（  ）处用火。", "options": {"A": "1", "B": "2", "C": "3", "D": "4"}, "answer": "A"}, {"id": "通用试题-3", "category": "通用试题", "source": "通用试题-2026.09-单选题.pdf", "num": 3, "stem": "安全帽的主要作用是（  ）。", "options": {"A": "防止冲击物伤害头部", "B": "预防日光曝晒", "C": "保护头部清洁", "D": "工作需要"}, "answer": "A"}, {"id": "通用试题-4", "category": "通用试题", "source": "通用试题-2026.09-单选题.pdf", "num": 4, "stem": "施工单位在高处动火作业时应采取有效防止（  ）。", "options": {"A": "机械伤害安全措施", "B": "火花飞溅的遮挡措施", "C": "中毒的安全措施", "D": "中暑的职业病防治措施"}, "answer": "B"}, {"id": "通用试题-5", "category": "通用试题", "source": "通用试题-2026.09-单选题.pdf", "num": 5, "stem": "吊钩在检查或使用中发现裂纹时，应该 （  ）。", "options": {"A": "降低载荷使用", "B": "视吊物重量选择是否使用", "C": "补焊后使用", "D": "报废更新"}, "answer": "D"}, {"id": "通用试题-6", "category": "通用试题", "source": "通用试题-2026.09-单选题.pdf", "num": 6, "stem": "耳塞的正确使用方法是（  ）。", "options": {"A": "洗净双手，将耳塞的圆头部分搓细；将耳朵向上，向外拉起将耳塞的圆头部分塞入耳中；轻抚耳塞约 30 秒直至耳塞完全膨胀定型", "B": "将耳塞直接塞入耳中", "C": "将耳塞的圆头部分搓细，直接塞入耳中", "D": "耳塞堵住耳道"}, "answer": "A"}, {"id": "通用试题-7", "category": "通用试题", "source": "通用试题-2026.09-单选题.pdf", "num": 7, "stem": "中国石化天津石油化工股份公司公司区域内的内部火警电话是（  ）。", "options": {"A": "120", "B": "63800119", "C": "110", "D": "119"}, "answer": "B"}, {"id": "通用试题-8", "category": "通用试题", "source": "通用试题-2026.09-单选题.pdf", "num": 8, "stem": "在用火作业中涉及到进入受限空间、临时用电、高处等作业时（  ）。", "options": {"A": "不要办理相应的作业许可证", "B": "还应办理相应的作业许可证", "C": "还应办理另一种作业许可证", "D": "办理施工作业票"}, "answer": "B"}, {"id": "通用试题-9", "category": "通用试题", "source": "通用试题-2026.09-单选题.pdf", "num": 9, "stem": "高处作业时，作业人员必须（  ）。", "options": {"A": "系好安全带", "B": "佩戴耳塞", "C": "佩戴护目镜", "D": "穿戴合格工作服"}, "answer": "A"}, {"id": "通用试题-10", "category": "通用试题", "source": "通用试题-2026.09-单选题.pdf", "num": 10, "stem": "安全带系挂的原则是（  ）。", "options": {"A": "应低挂低用", "B": "应低挂高用", "C": "应高挂低用", "D": "身旁位置"}, "answer": "C"}, {"id": "通用试题-11", "category": "通用试题", "source": "通用试题-2026.09-单选题.pdf", "num": 11, "stem": "氧气瓶、乙炔气瓶使用时应保持安全距离，其间距不得小于（  ）米。", "options": {"A": "2", "B": "5", "C": "10", "D": "15"}, "answer": "B"}, {"id": "通用试题-12", "category": "通用试题", "source": "通用试题-2026.09-单选题.pdf", "num": 12, "stem": "如有化学品泄漏，逃生的正确方向是（  ）。", "options": {"A": "下风向", "B": "上风向", "C": "人多的地方", "D": "人少的地方"}, "answer": "B"}, {"id": "通用试题-13", "category": "通用试题", "source": "通用试题-2026.09-单选题.pdf", "num": 13, "stem": "高处作业的职业禁忌证有（  ）。", "options": {"A": "高血压", "B": "神经系统疾病", "C": "肺功能疾病", "D": "噪声聋"}, "answer": "A"}, {"id": "通用试题-14", "category": "通用试题", "source": "通用试题-2026.09-单选题.pdf", "num": 14, "stem": "在火灾爆炸危险场所作业，（  ）作业是最危险的作业。", "options": {"A": "破土", "B": "用火", "C": "起重", "D": "高处"}, "answer": "B"}, {"id": "通用试题-15", "category": "通用试题", "source": "通用试题-2026.09-单选题.pdf", "num": 15, "stem": "在天津石化生产区域的一切用火作业，都要办理（  ）许可证。", "options": {"A": "临时用电许可证", "B": "高处作业许可证", "C": "用火作业许可证", "D": "受限作业许可证"}, "answer": "C"}, {"id": "通用试题-16", "category": "通用试题", "source": "通用试题-2026.09-单选题.pdf", "num": 16, "stem": "硫化氢进入人体的主要途径是（  ）。", "options": {"A": "呼吸道", "B": "皮肤", "C": "消化道", "D": "眼睛"}, "answer": "A"}, {"id": "通用试题-17", "category": "通用试题", "source": "通用试题-2026.09-单选题.pdf", "num": 17, "stem": "临时用电单位督促承包商应对临时用电设备和线路进行检查，每天不少于（  ）次，并建立检查记录。", "options": {"A": "1", "B": "2", "C": "3", "D": "4"}, "answer": "B"}, {"id": "通用试题-18", "category": "通用试题", "source": "通用试题-2026.09-单选题.pdf", "num": 18, "stem": "使用灭火器扑救火灾时要对准火焰（  ）喷射", "options": {"A": "上部", "B": "根部", "C": "中部"}, "answer": "B"}, {"id": "通用试题-19", "category": "通用试题", "source": "通用试题-2026.09-单选题.pdf", "num": 19, "stem": "使用二氧化碳灭火器时，人应站在（  ）。", "options": {"A": "下风位", "B": "上风位", "C": "任意位置", "D": "侧方位"}, "answer": "B"}, {"id": "通用试题-20", "category": "通用试题", "source": "通用试题-2026.09-单选题.pdf", "num": 20, "stem": "吊装棱角物件必须加装 （  ）", "options": {"A": "木条", "B": "铁皮", "C": "塑料布", "D": "护垫"}, "answer": "D"}, {"id": "通用试题-21", "category": "通用试题", "source": "通用试题-2026.09-单选题.pdf", "num": 21, "stem": "在起重机械工作时，不得对起重机械机械维修，回落设备时，应（  ）下落。", "options": {"A": "高速", "B": "中速", "C": "缓慢", "D": "随意"}, "answer": "C"}, {"id": "通用试题-22", "category": "通用试题", "source": "通用试题-2026.09-单选题.pdf", "num": 22, "stem": "用人单位必须采用有效的职业病防护措施，并为劳动者提供个人使用的（  ）。", "options": {"A": "环境保护用品", "B": "职业病防护用品", "C": "安全防护用品", "D": "劳动保护用品"}, "answer": "D"}, {"id": "通用试题-23", "category": "通用试题", "source": "通用试题-2026.09-单选题.pdf", "num": 23, "stem": "用火分析与用火作业间隔一般不超过（  ）分钟。", "options": {"A": "10", "B": "20", "C": "30", "D": "60"}, "answer": "C"}, {"id": "通用试题-24", "category": "通用试题", "source": "通用试题-2026.09-单选题.pdf", "num": 24, "stem": "用人单位应当根据地市级以上气象主管部门所属气象台当日发布的预报气温，调整作业时间， 日最高气温达到（  ）℃上，应当停止当日室外露天作业。", "options": {"A": "32", "B": "35", "C": "37", "D": "40"}, "answer": "D"}, {"id": "通用试题-25", "category": "通用试题", "source": "通用试题-2026.09-单选题.pdf", "num": 25, "stem": "在消防主干道上的动土作业，必须分步施工，确保（  ）顺利通行。", "options": {"A": "机动车", "B": "消防车", "C": "任意车辆", "D": "人员"}, "answer": "B"}, {"id": "通用试题-26", "category": "通用试题", "source": "通用试题-2026.09-单选题.pdf", "num": 26, "stem": "在具有火灾爆炸危险场所使用临时用电，许可证的有效期限为（  ）小时", "options": {"A": "8", "B": "12", "C": "24", "D": "36"}, "answer": "A"}, {"id": "通用试题-27", "category": "通用试题", "source": "通用试题-2026.09-单选题.pdf", "num": 27, "stem": "气瓶的胶管未使用专用夹具、胶管破损、漏气；气瓶未设置防震圈、防护帽,按照《直接作业环节 ABC违章条款》属（  ）违章。", "options": {"A": "A 类", "B": "B 类", "C": "C 类"}, "answer": "C"}, {"id": "通用试题-28", "category": "通用试题", "source": "通用试题-2026.09-单选题.pdf", "num": 28, "stem": "根据《加强直接作业环节安全管理十条措施》规定，（  ）以及情况复杂的进入受限空间作业等高风险作业,业主方必须明确管理人员带班,并由专业人员实施现场监护。", "options": {"A": "二级用火作业", "B": "二级起重作业", "C": "动土作业", "D": "特级用火作业"}, "answer": "D"}, {"id": "通用试题-29", "category": "通用试题", "source": "通用试题-2026.09-单选题.pdf", "num": 29, "stem": "生产装置现场多处地面上有红色警戒线，表示（  ）区域.", "options": {"A": "易燃易爆", "B": "硫化氢易散发区域", "C": "安全地点", "D": "应急集合区域"}, "answer": "A"}, {"id": "通用试题-30", "category": "通用试题", "source": "通用试题-2026.09-单选题.pdf", "num": 30, "stem": "发生硫化氢等急性毒物的中毒时，应立即实施心肺复苏术，它的步骤应该是（  ）。", "options": {"A": "开放气道、胸外按压和人工呼吸", "B": "开放气道、人工呼吸及胸外按压", "C": "人工呼吸、开放气道和胸外按压", "D": "胸外按压、开放气道和人工呼吸"}, "answer": "D"}, {"id": "通用试题-31", "category": "通用试题", "source": "通用试题-2026.09-单选题.pdf", "num": 31, "stem": "冬季施工时氧气瓶瓶颈冻结，应采取（  ）的措施解冻。", "options": {"A": "明火烘烤", "B": "热（温）水解冻", "C": "用铁锤轻打", "D": "用焊枪加热"}, "answer": "B"}, {"id": "通用试题-32", "category": "通用试题", "source": "通用试题-2026.09-单选题.pdf", "num": 32, "stem": "在受限空间的入口处，应（  ）。", "options": {"A": "设置“危险！严禁入内”警示牌", "B": "设置“危险！严禁靠近”警示牌", "C": "设置“有人工作、严禁合闸” 警示牌", "D": "设置“小心！严禁入内”警示牌"}, "answer": "A"}, {"id": "通用试题-33", "category": "通用试题", "source": "通用试题-2026.09-单选题.pdf", "num": 33, "stem": "电器着火时下列不能用的灭火方法是（  ）", "options": {"A": "用 1211灭火器进行灭火", "B": "用沙土灭火", "C": "用水灭火", "D": "用四氯化碳灭火器进行灭火"}, "answer": "C"}, {"id": "通用试题-34", "category": "通用试题", "source": "通用试题-2026.09-单选题.pdf", "num": 34, "stem": "工作场所硫化氢的职业接触限值是（  ）mg/m3。", "options": {"A": "5", "B": "10", "C": "15", "D": "20"}, "answer": "B"}, {"id": "通用试题-35", "category": "通用试题", "source": "通用试题-2026.09-单选题.pdf", "num": 35, "stem": "生产现场发生了急性中毒，应迅速将患者搬移至（  ）空气新鲜处，使患者平卧、解开衣领、镇静保暖，进一步呼救。", "options": {"A": "上风向", "B": "下风向", "C": "通风"}, "answer": "A"}, {"id": "通用试题-36", "category": "通用试题", "source": "通用试题-2026.09-单选题.pdf", "num": 36, "stem": "进入金属容器（炉、塔、釜、罐等）和特别潮湿、工作场地狭窄的非金属容器内作业，照明电压不大于（  ）。", "options": {"A": "12v", "B": "36v", "C": "120V", "D": "220v"}, "answer": "A"}, {"id": "通用试题-37", "category": "通用试题", "source": "通用试题-2026.09-单选题.pdf", "num": 37, "stem": "根据《加强直接作业环节安全管理十条措施》规定，无业主人员带领，承包商人员不得进入生产厂区。此处的“生产厂区”指的是（  ）。", "options": {"A": "已安全交出并实施硬隔离的区域", "B": "正在运行的各类生产区域", "C": "已停工项目区域"}, "answer": "B"}, {"id": "通用试题-38", "category": "通用试题", "source": "通用试题-2026.09-单选题.pdf", "num": 38, "stem": "在临时开挖深度大于 1.5米沟、坑施工应按（  ）作业进行管理。", "options": {"A": "进入受限空间作业", "B": "一般作业", "C": "用火作业"}, "answer": "A"}, {"id": "通用试题-39", "category": "通用试题", "source": "通用试题-2026.09-单选题.pdf", "num": 39, "stem": "高处作业是指在坠落高度基准面（  ）米以上，有坠落可能的位置进行的作业。", "options": {"A": "2", "B": "5", "C": "10", "D": "15"}, "answer": "A"}, {"id": "通用试题-40", "category": "通用试题", "source": "通用试题-2026.09-单选题.pdf", "num": 40, "stem": "如果工作场所潮湿，为避免触电，使用手持电动工具的人应（  ）。", "options": {"A": "站在铁板上操作", "B": "穿雨鞋操作", "C": "穿防静电鞋操作", "D": "站在绝缘胶板上操作"}, "answer": "D"}, {"id": "通用试题-41", "category": "通用试题", "source": "通用试题-2026.09-单选题.pdf", "num": 41, "stem": "施工人员有权拒绝（  ）和强令冒险作业。", "options": {"A": "合理施工指令", "B": "违章指挥", "C": "安全技术交底", "D": "隐患排查"}, "answer": "B"}, {"id": "通用试题-42", "category": "通用试题", "source": "通用试题-2026.09-单选题.pdf", "num": 42, "stem": "氧气瓶、乙炔气瓶使用时应与动火点保持安全距离，其间距不得小于（  ）米。", "options": {"A": "5", "B": "10", "C": "15", "D": "20"}, "answer": "B"}, {"id": "通用试题-43", "category": "通用试题", "source": "通用试题-2026.09-单选题.pdf", "num": 43, "stem": "脚手架拆除时必须 （  ）。", "options": {"A": "必须由上而下逐层进行，严禁上下同时作业", "B": "可以上下同时拆除", "C": "由下部往上逐层拆除", "D": "先拆除立杆后拆除横杆"}, "answer": "A"}, {"id": "通用试题-44", "category": "通用试题", "source": "通用试题-2026.09-单选题.pdf", "num": 44, "stem": "临时用电的漏电保护器每天（  ）必须进行漏电保护试验，严禁在试验不正常情况下使用。", "options": {"A": "使用前", "B": "使用中", "C": "使用后", "D": "收工后"}, "answer": "A"}, {"id": "通用试题-45", "category": "通用试题", "source": "通用试题-2026.09-单选题.pdf", "num": 45, "stem": "消防栓周围（  ）米以内禁止堆放废旧设备、管线、材料等物件，确保消防、救护车辆的通行。", "options": {"A": "1", "B": "3", "C": "5", "D": "10"}, "answer": "C"}, {"id": "通用试题-46", "category": "通用试题", "source": "通用试题-2026.09-单选题.pdf", "num": 46, "stem": "如有化学品泄漏，逃生的正确方向是泄漏点的（  ）。", "options": {"A": "下风向", "B": "上风向", "C": "人多的地方", "D": "人少的地方"}, "answer": "B"}, {"id": "通用试题-47", "category": "通用试题", "source": "通用试题-2026.09-单选题.pdf", "num": 47, "stem": "当起重臂、吊钩或吊物下面有人，或吊物上有人（  ）进行起重操作。", "options": {"A": "可以", "B": "不可以", "C": "采取措施后可以"}, "answer": "B"}, {"id": "通用试题-48", "category": "通用试题", "source": "通用试题-2026.09-单选题.pdf", "num": 48, "stem": "在施工过程中遇到异常情况，如紧急排放、泄漏、事故处理等，应（  ），迅速撤离人员并及时报警和报告处理。", "options": {"A": "继续施工", "B": "报告带班人员", "C": "视情况处理", "D": "立即停止一切施工作业"}, "answer": "D"}, {"id": "通用试题-49", "category": "通用试题", "source": "通用试题-2026.09-单选题.pdf", "num": 49, "stem": "职业病危害因素侵入人体的途径有:（  ）", "options": {"A": "消化道", "B": "皮肤", "C": "呼吸道", "D": "眼睛"}, "answer": "C"}, {"id": "通用试题-50", "category": "通用试题", "source": "通用试题-2026.09-单选题.pdf", "num": 50, "stem": "用火期间，距用火点（  ）米内严禁排放各类可燃气体。", "options": {"A": "5", "B": "15", "C": "20", "D": "30"}, "answer": "D"}, {"id": "通用试题-51", "category": "通用试题", "source": "通用试题-2026.09-单选题.pdf", "num": 51, "stem": "在动土开挖过程中，出现滑坡、塌方或其它险情时候，应立即停止作业，撤出作业人员，挂出明显的警示牌，夜间设（  ）。", "options": {"A": "警示牌", "B": "警示灯", "C": "路障", "D": "警戒绳"}, "answer": "B"}, {"id": "通用试题-52", "category": "通用试题", "source": "通用试题-2026.09-单选题.pdf", "num": 52, "stem": "在作业中发现异常情况或感到不适应、呼吸困难时，应立即向作业监护人发出信号，迅速撤离现场，严禁（  ）。", "options": {"A": "更换面罩", "B": "不戴耳塞", "C": "在有毒、窒息环境中摘下防护面罩"}, "answer": "C"}, {"id": "通用试题-53", "category": "通用试题", "source": "通用试题-2026.09-单选题.pdf", "num": 53, "stem": "在吊运过程中，司机对（  ）发出的“紧急停止”信号都应执行。", "options": {"A": "起重指挥", "B": "起重工", "C": "任何人员", "D": "管理人员"}, "answer": "C"}, {"id": "通用试题-54", "category": "通用试题", "source": "通用试题-2026.09-单选题.pdf", "num": 54, "stem": "机械设备运转过程中，严禁（  ）、清理、检修设备。", "options": {"A": "停机", "B": "观察", "C": "伸手触碰", "D": "设置警戒区域"}, "answer": "C"}, {"id": "通用试题-55", "category": "通用试题", "source": "通用试题-2026.09-单选题.pdf", "num": 55, "stem": "基坑周边、楼层临边、洞口周边（  ）米内禁止堆放材料和杂物。", "options": {"A": "0.5", "B": "1", "C": "2", "D": "5"}, "answer": "B"}, {"id": "通用试题-56", "category": "通用试题", "source": "通用试题-2026.09-单选题.pdf", "num": 56, "stem": "施工现场临时用电必须执行（  ）制度，严禁私拉乱接电线。", "options": {"A": "多机连接", "B": "无闸裸接", "C": "一机一闸一漏一箱", "D": "多机一闸一漏"}, "answer": "C"}, {"id": "通用试题-57", "category": "通用试题", "source": "通用试题-2026.09-单选题.pdf", "num": 57, "stem": "粉尘作业时必须佩戴（  ）。", "options": {"A": "棉纱口罩", "B": "防尘口罩", "C": "防毒面具", "D": "防晒面罩"}, "answer": "B"}, {"id": "通用试题-58", "category": "通用试题", "source": "通用试题-2026.09-单选题.pdf", "num": 58, "stem": "施工废料可以从楼层（  ）直接向下抛掷。", "options": {"A": "1", "B": "2", "C": "3", "D": "不可以"}, "answer": "D"}, {"id": "通用试题-59", "category": "通用试题", "source": "通用试题-2026.09-单选题.pdf", "num": 59, "stem": "安全色包括四种颜色即红色、黄色、蓝色、绿色，其中（  ）颜色表示注意、警告。", "options": {"A": "红色", "B": "绿色", "C": "蓝色", "D": "黄色"}, "answer": "D"}, {"id": "通用试题-60", "category": "通用试题", "source": "通用试题-2026.09-单选题.pdf", "num": 60, "stem": "（  ）适合用于电气火灾的灭火。", "options": {"A": "自来水", "B": "酸碱灭火器", "C": "泡沫灭火器", "D": "二氧化碳灭火器"}, "answer": "D"}, {"id": "通用试题-61", "category": "通用试题", "source": "通用试题-2026.09-单选题.pdf", "num": 61, "stem": "过滤式硫化氢防毒面具只能用于（  ）的逃生。", "options": {"A": "密闭空间", "B": "地下环境", "C": "开放式环境"}, "answer": "C"}, {"id": "通用试题-62", "category": "通用试题", "source": "通用试题-2026.09-单选题.pdf", "num": 62, "stem": "施工现场用电系统中，连接用电设备外露可导电部分的 PE线应采用（  ）。", "options": {"A": "绝缘导线", "B": "铝线", "C": "裸铜线", "D": "信号线"}, "answer": "A"}, {"id": "通用试题-63", "category": "通用试题", "source": "通用试题-2026.09-单选题.pdf", "num": 63, "stem": "凡能拆下来的设备、管线（  ）用火。", "options": {"A": "应拆下来转移到固定用火区域用火", "B": "应做好安全措施后用火", "C": "应降低用火等级后用火", "D": "原地施工"}, "answer": "A"}, {"id": "通用试题-64", "category": "通用试题", "source": "通用试题-2026.09-单选题.pdf", "num": 64, "stem": "施工人员进入天津石化施工作业前，必须对作业人员进行（  ）级安全教育", "options": {"A": "一", "B": "二", "C": "三"}, "answer": "C"}, {"id": "通用试题-65", "category": "通用试题", "source": "通用试题-2026.09-单选题.pdf", "num": 65, "stem": "根据《加强直接作业环节安全管理十条措施》，实施承包商（  ）实名制管理。", "options": {"A": "安全人员", "B": "管理人员", "C": "土建人员", "D": "全员"}, "answer": "D"}, {"id": "通用试题-66", "category": "通用试题", "source": "通用试题-2026.09-单选题.pdf", "num": 66, "stem": "挖掘坑、槽、井、沟等作业，拆除固壁支撑时，应（  ）进行。", "options": {"A": "从下而上", "B": "从上而下", "C": "任意"}, "answer": "A"}, {"id": "通用试题-67", "category": "通用试题", "source": "通用试题-2026.09-单选题.pdf", "num": 67, "stem": "（  ）级以上强风、雷电、暴雨、大雾等时，严禁露天高处作业。", "options": {"A": "五", "B": "六", "C": "七", "D": "八"}, "answer": "A"}, {"id": "通用试题-68", "category": "通用试题", "source": "通用试题-2026.09-单选题.pdf", "num": 68, "stem": "开挖深度超过（  ）m 的基坑周边必须安装防护栏杆。", "options": {"A": "1", "B": "2", "C": "4", "D": "6"}, "answer": "B"}, {"id": "通用试题-69", "category": "通用试题", "source": "通用试题-2026.09-单选题.pdf", "num": 69, "stem": "《天津石化 HSE 管理体系手册》于（  ）发布实施。", "options": {"A": "2021/8/16", "B": "2021/7/16", "C": "2020/1/1", "D": "2019/1/1"}, "answer": "A"}, {"id": "通用试题-70", "category": "通用试题", "source": "通用试题-2026.09-单选题.pdf", "num": 70, "stem": "天津石化公司 HSE管理体系包含（  ）一级要素，（ ）二级要素。", "options": {"A": "5个，34个", "B": "6个，30个", "C": "5个，30个", "D": "6个，34个"}, "answer": "D"}, {"id": "通用试题-71", "category": "通用试题", "source": "通用试题-2026.09-单选题.pdf", "num": 71, "stem": "天津石化公司 HSE管理理念不包括（  ）。", "options": {"A": "坚持全员、全过程、全天候、全方位 HSE 管理。", "B": "坚持罐区“零用火”、装置“零泄漏”、设备“零缺陷”,做到报警 100% 处置、联锁 100%投用、操作 100% 准确。", "C": "坚持直接责任唯一、管理责任唯一、领导责任唯一。", "D": "对危害不大的违章可以容忍。"}, "answer": "D"}, {"id": "通用试题-72", "category": "通用试题", "source": "通用试题-2026.09-单选题.pdf", "num": 72, "stem": "天津石化公司 HSE禁令分别包括（  ）安全生产禁令和生态环境保护禁令。", "options": {"A": "5，5", "B": "4，6", "C": "6，4", "D": "6，6"}, "answer": "A"}, {"id": "通用试题-73", "category": "通用试题", "source": "通用试题-2026.09-单选题.pdf", "num": 73, "stem": "公司建立传染病（  ）网格联动防控机制，做到疫情防控常态化。", "options": {"A": "一级", "B": "二级", "C": "三级", "D": "四级"}, "answer": "D"}, {"id": "通用试题-74", "category": "通用试题", "source": "通用试题-2026.09-单选题.pdf", "num": 74, "stem": "各单位对固定生产作业区、重点防范区、工地实施（  ）。", "options": {"A": "开放式管理", "B": "封闭式管理", "C": "半开放管理", "D": "半封闭管理"}, "answer": "B"}, {"id": "通用试题-75", "category": "通用试题", "source": "通用试题-2026.09-单选题.pdf", "num": 75, "stem": "“三不动火”是指 （  ）。", "options": {"A": "无合格的火票不动火、安全措施不落实不动火、监火人不在场不动火。", "B": "领导不在场不动火、施工设备不齐全不动火、没有监护人不动火", "C": "安全员不在现场不动火、班组长不在场不动火、没有监护人不动火"}, "answer": "A"}];
+
+    const CATEGORIES = ['全部', '公共题库', '公用工程部', '合成材料一部', '新材料烯烃部', '通用试题'];
+
+    let state = {
+      mode: 'study', // 'study' | 'quiz'
+      category: '全部',
+      query: '',
+      onlyFav: false,
+      onlyWrong: false,
+      favorites: {},
+      answers: {} // { [id]: chosenLetter }
+    };
+
+    try {
+      const savedFav = localStorage.getItem('safety_quiz_favs_v1');
+      if (savedFav) state.favorites = JSON.parse(savedFav) || {};
+      const savedAns = localStorage.getItem('safety_quiz_ans_v1');
+      if (savedAns) state.answers = JSON.parse(savedAns) || {};
+    } catch (e) {}
+
+    function saveStorage() {
+      try {
+        localStorage.setItem('safety_quiz_favs_v1', JSON.stringify(state.favorites));
+        localStorage.setItem('safety_quiz_ans_v1', JSON.stringify(state.answers));
+      } catch (e) {}
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function highlightText(text, terms) {
+      let safe = escapeHtml(text);
+      if (!terms.length) return safe;
+      const escapedTerms = terms.map(t => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
+      const regex = new RegExp('(' + escapedTerms.join('|') + ')', 'gi');
+      return safe.replace(regex, '<mark>$1</mark>');
+    }
+
+    function getCategoryCount(cat) {
+      if (cat === '全部') return QUESTIONS.length;
+      return QUESTIONS.filter(q => q.category === cat).length;
+    }
+
+    function renderPills() {
+      const container = document.getElementById('categoryPills');
+      container.innerHTML = CATEGORIES.map(cat => {
+        const active = state.category === cat ? ' active' : '';
+        const cnt = getCategoryCount(cat);
+        return `<button type="button" class="pill${active}" data-cat="${escapeHtml(cat)}">${escapeHtml(cat)} (${cnt})</button>`;
+      }).join('');
+    }
+
+    function getWrongCount() {
+      let cnt = 0;
+      for (const q of QUESTIONS) {
+        const chosen = state.answers[q.id];
+        if (chosen && q.answer && chosen !== q.answer) cnt++;
+      }
+      return cnt;
+    }
+
+    function getFilteredQuestions() {
+      const terms = state.query.trim().toLowerCase().split(/\s+/).filter(Boolean);
+      return QUESTIONS.filter(q => {
+        if (state.category !== '全部' && q.category !== state.category) return false;
+        if (state.onlyFav && !state.favorites[q.id]) return false;
+        if (state.mode === 'quiz' && state.onlyWrong) {
+          const chosen = state.answers[q.id];
+          if (!chosen || !q.answer || chosen === q.answer) return false;
+        }
+        if (terms.length) {
+          const optText = Object.entries(q.options).map(([k, v]) => k + '.' + v).join(' ');
+          const haystack = (q.category + ' ' + q.num + ' ' + q.stem + ' ' + optText).toLowerCase();
+          for (const t of terms) {
+            if (!haystack.includes(t)) return false;
+          }
+        }
+        return true;
+      });
+    }
+
+    function render() {
+      const terms = state.query.trim().split(/\s+/).filter(Boolean);
+      const filtered = getFilteredQuestions();
+      const favCount = Object.keys(state.favorites).filter(k => state.favorites[k]).length;
+      const wrongCount = getWrongCount();
+
+      document.getElementById('modeStudyBtn').classList.toggle('active', state.mode === 'study');
+      document.getElementById('modeQuizBtn').classList.toggle('active', state.mode === 'quiz');
+
+      const favBtn = document.getElementById('favFilterBtn');
+      favBtn.textContent = `只看收藏 (${favCount})`;
+      favBtn.classList.toggle('active', state.onlyFav);
+
+      const wrongBtn = document.getElementById('wrongFilterBtn');
+      const resetBtn = document.getElementById('resetQuizBtn');
+      if (state.mode === 'quiz') {
+        wrongBtn.style.display = 'inline-block';
+        resetBtn.style.display = 'inline-block';
+        wrongBtn.textContent = `只看错题 (${wrongCount})`;
+        wrongBtn.classList.toggle('danger-active', state.onlyWrong);
+      } else {
+        wrongBtn.style.display = 'none';
+        resetBtn.style.display = 'none';
+      }
+
+      document.getElementById('resultStats').textContent = `显示 ${filtered.length} / ${QUESTIONS.length} 题`;
+
+      const listEl = document.getElementById('questionList');
+      if (!filtered.length) {
+        listEl.innerHTML = `<div class="empty-state">没有找到匹配的题目，试试换个关键词或切换题库分类。</div>`;
+        return;
+      }
+
+      const html = filtered.map(q => {
+        const isFav = !!state.favorites[q.id];
+        const chosen = state.answers[q.id] || '';
+        const showAnswer = state.mode === 'study' || !!chosen;
+
+        const optsHtml = Object.entries(q.options).map(([key, val]) => {
+          let cls = 'opt-item';
+          if (showAnswer) {
+            if (q.answer && key === q.answer) {
+              cls += ' correct';
+            } else if (state.mode === 'quiz' && chosen === key && key !== q.answer) {
+              cls += ' wrong';
+            }
+          }
+          return `<button type="button" class="${cls}" data-qid="${escapeHtml(q.id)}" data-opt="${escapeHtml(key)}">
+            <span class="opt-key">${escapeHtml(key)}.</span>
+            <span>${highlightText(val, terms)}</span>
+          </button>`;
+        }).join('');
+
+        let footerHtml = '';
+        if (state.mode === 'study') {
+          footerHtml = q.answer
+            ? `<div class="q-footer"><span>参考答案</span><span class="ans-pill">${escapeHtml(q.answer)}</span></div>`
+            : `<div class="q-footer"><span>参考答案</span><span class="ans-pill missing">原表未标注</span></div>`;
+        } else if (chosen) {
+          if (!q.answer) {
+            footerHtml = `<div class="q-footer"><span>已选 ${escapeHtml(chosen)}</span><span class="ans-pill missing">原表未标注标准答案</span></div>`;
+          } else if (chosen === q.answer) {
+            footerHtml = `<div class="q-footer"><span style="color:var(--success);font-weight:600;">回答正确</span><span class="ans-pill">${escapeHtml(q.answer)}</span></div>`;
+          } else {
+            footerHtml = `<div class="q-footer"><span style="color:var(--danger);font-weight:600;">你选了 ${escapeHtml(chosen)}，正确答案</span><span class="ans-pill">${escapeHtml(q.answer)}</span></div>`;
+          }
+        }
+
+        return `<article class="q-card">
+          <div class="q-meta">
+            <div class="q-badges">
+              <span class="badge">${escapeHtml(q.category)}</span>
+              <span class="q-num">第 ${escapeHtml(q.num)} 题</span>
+            </div>
+            <button type="button" class="fav-btn${isFav ? ' saved' : ''}" data-fav="${escapeHtml(q.id)}" aria-label="收藏题目">${isFav ? '★' : '☆'}</button>
+          </div>
+          <div class="q-stem">${highlightText(q.stem, terms)}</div>
+          <div class="options">${optsHtml}</div>
+          ${footerHtml}
+        </article>`;
+      }).join('');
+
+      listEl.innerHTML = html;
+    }
+
+    // Event listeners
+    document.getElementById('modeStudyBtn').addEventListener('click', () => {
+      state.mode = 'study';
+      render();
+    });
+
+    document.getElementById('modeQuizBtn').addEventListener('click', () => {
+      state.mode = 'quiz';
+      render();
+    });
+
+    const searchInput = document.getElementById('searchInput');
+    const clearBtn = document.getElementById('clearSearchBtn');
+
+    searchInput.addEventListener('input', (e) => {
+      state.query = e.target.value;
+      clearBtn.classList.toggle('visible', state.query.length > 0);
+      render();
+    });
+
+    clearBtn.addEventListener('click', () => {
+      state.query = '';
+      searchInput.value = '';
+      clearBtn.classList.remove('visible');
+      searchInput.focus();
+      render();
+    });
+
+    document.getElementById('categoryPills').addEventListener('click', (e) => {
+      const btn = e.target.closest('.pill');
+      if (!btn) return;
+      state.category = btn.getAttribute('data-cat');
+      renderPills();
+      render();
+    });
+
+    document.getElementById('favFilterBtn').addEventListener('click', () => {
+      state.onlyFav = !state.onlyFav;
+      render();
+    });
+
+    document.getElementById('wrongFilterBtn').addEventListener('click', () => {
+      state.onlyWrong = !state.onlyWrong;
+      render();
+    });
+
+    document.getElementById('resetQuizBtn').addEventListener('click', () => {
+      state.answers = {};
+      state.onlyWrong = false;
+      saveStorage();
+      render();
+    });
+
+    document.getElementById('questionList').addEventListener('click', (e) => {
+      const favBtn = e.target.closest('[data-fav]');
+      if (favBtn) {
+        const qid = favBtn.getAttribute('data-fav');
+        if (state.favorites[qid]) {
+          delete state.favorites[qid];
+        } else {
+          state.favorites[qid] = true;
+        }
+        saveStorage();
+        render();
+        return;
+      }
+
+      const optBtn = e.target.closest('[data-opt]');
+      if (optBtn && state.mode === 'quiz') {
+        const qid = optBtn.getAttribute('data-qid');
+        const opt = optBtn.getAttribute('data-opt');
+        state.answers[qid] = opt;
+        saveStorage();
+        render();
+      }
+    });
+
+    const topBtn = document.getElementById('topBtn');
+    window.addEventListener('scroll', () => {
+      topBtn.classList.toggle('visible', window.scrollY > 360);
+    }, { passive: true });
+
+    topBtn.addEventListener('click', () => {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    });
+
+    renderPills();
+    render();
+  </script>
+</body>
+</html>
